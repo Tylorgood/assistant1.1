@@ -11,6 +11,7 @@ This repository hosts the Personal Ops dashboard system.
 
 - `dashboard/index.html` - AI communication dashboard.
 - `dashboard/visual-ops.html` - user-facing Home/Shop visual ops dashboard.
+- `dashboard/visual-ops.html` includes a `Sync Sheet` button for published Google Sheet tab reads.
 
 For Render Static Site deployment:
 
@@ -29,7 +30,8 @@ After deployment, open:
 - Google Sheet owns live dashboard state.
 - This repo owns the deployable HTML dashboard and assistant instruction files.
 
+See `docs/GOOGLE_SHEET_LIVE_SYNC.md` for live sync options.
+
 ## Current Operating Rule
 
 Before bridge-related work, every assistant must read the live Bridge Doc and use the highest visible version number as the active operating standard. If live access is unavailable, the assistant must say so clearly and request connection or a current excerpt.
-

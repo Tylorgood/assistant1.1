@@ -531,6 +531,7 @@
         <button id="homeBtn" class="active" type="button">Home</button>
         <button id="shopBtn" type="button">Shop</button>
       </div>
+      <button id="syncBtn" class="link-button" type="button">Sync Sheet</button>
       <a class="link-button" href="./index.html">Communication Dashboard</a>
     </div>
   </header>
@@ -629,6 +630,16 @@
 
   <script>
     const storageKey = "personalOpsVisualDashboard.v1";
+    const sheetConfig = {
+      spreadsheetId: "1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ",
+      tabs: {
+        work: 1095621530,
+        life: 2087194709,
+        current: 1823796393,
+        waiting: 1618296898,
+        handoffs: 1246863187,
+      },
+    };
 
     const seed = {
       mode: "home",
@@ -691,6 +702,11 @@
         { id: crypto.randomUUID(), mode: "home", area: "outside-drive", title: "Diagnose Jeep rear door/hatch", priority: "P2 Important Soon", status: "Inbox", note: "Confirm whether it is tailgate, hatch glass, or full rear door." },
         { id: crypto.randomUUID(), mode: "shop", area: "office", title: "Clock In and set 3-5 priorities", priority: "P2 Important Soon", status: "Ready", note: "Read Bridge Version 1.1 and update Work Dark dashboard." },
       ],
+      sync: {
+        lastAttempt: "",
+        lastSuccess: "",
+        status: "Local state",
+      },
     };
 
     const state = loadState();
@@ -708,6 +724,7 @@
       next.mode = existing.mode || "home";
       next.homeFloor = existing.homeFloor || "main";
       next.immediate = existing.immediate || seed.immediate;
+      next.sync = existing.sync || seed.sync;
       const areaMap = {
         bathroom: "main-bath",
         kitchen: "main-kitchen",
@@ -786,6 +803,8 @@
       document.getElementById("openMetric").textContent = modeTasks.length;
       document.getElementById("highMetric").textContent = modeTasks.filter(t => t.priority.includes("P0") || t.priority.includes("P1")).length;
       document.getElementById("blockedMetric").textContent = modeTasks.filter(t => t.status === "Blocked" || t.status === "Waiting").length;
+      const habit = state.sync?.lastSuccess ? `Synced ${state.sync.lastSuccess}` : "Local state";
+      document.querySelector(".subtitle").textContent = `A place-based dashboard for what you need to do: machines in the shop, rooms in the house. ${habit}.`;
       renderImmediate();
 
       const map = document.getElementById("map");
@@ -948,6 +967,153 @@
       a.click();
       URL.revokeObjectURL(url);
     });
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      await syncFromGoogleSheet();
+    });
+
+    async function syncFromGoogleSheet() {
+      const button = document.getElementById("syncBtn");
+      button.textContent = "Syncing...";
+      state.sync = state.sync || {};
+      state.sync.lastAttempt = new Date().toISOString();
+      try {
+        const [lifeRows, workRows] = await Promise.all([
+          fetchPublishedCsv(sheetConfig.tabs.life),
+          fetchPublishedCsv(sheetConfig.tabs.work),
+        ]);
+        const homeTop = extractTopThree(lifeRows, "Action", "Context", "Next Step", "Home");
+        const shopTop = extractTopThree(workRows, "Priority", "Owner", "Next Action", "Shop");
+        if (homeTop.length) state.immediate.home = homeTop;
+        if (shopTop.length) state.immediate.shop = shopTop;
+        upsertPriorityTasks("home", state.immediate.home);
+        upsertPriorityTasks("shop", state.immediate.shop);
+        state.sync.lastSuccess = new Date().toLocaleString();
+        state.sync.status = "Synced from published Google Sheet";
+        saveState();
+        render();
+        button.textContent = "Synced";
+        setTimeout(() => button.textContent = "Sync Sheet", 1800);
+      } catch (error) {
+        state.sync.status = "Sync unavailable";
+        saveState();
+        button.textContent = "Sync Unavailable";
+        alert("Google Sheet sync is not available yet. Publish the Sheet tabs to the web or add a private API layer, then try again. Details: " + error.message);
+        setTimeout(() => button.textContent = "Sync Sheet", 2200);
+      }
+    }
+
+    async function fetchPublishedCsv(gid) {
+      const url = `https://docs.google.com/spreadsheets/d/${sheetConfig.spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      if (text.includes("<!DOCTYPE html") || text.includes("ServiceLogin")) {
+        throw new Error("sheet is private or not published");
+      }
+      return parseCsv(text);
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (quoted && ch === '"' && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          quoted = !quoted;
+        } else if (!quoted && ch === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (!quoted && (ch === "\n" || ch === "\r")) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell || row.length) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function extractTopThree(rows, titleHeader, areaHeader, noteHeader, fallbackArea) {
+      const headerIndex = rows.findIndex(row => row.some(cell => String(cell).trim() === titleHeader));
+      if (headerIndex < 0) return [];
+      const headers = rows[headerIndex].map(cell => String(cell || "").trim());
+      const titleCol = headers.indexOf(titleHeader);
+      const areaCol = headers.indexOf(areaHeader);
+      const noteCol = headers.indexOf(noteHeader);
+      const statusCol = headers.indexOf("Status");
+      return rows.slice(headerIndex + 1)
+        .filter(row => String(row[titleCol] || "").trim())
+        .slice(0, 3)
+        .map(row => ({
+          title: String(row[titleCol] || "").trim(),
+          area: String(row[areaCol] || fallbackArea).trim() || fallbackArea,
+          note: String(row[noteCol] || row[statusCol] || "").trim(),
+        }));
+    }
+
+    function upsertPriorityTasks(mode, items) {
+      const areaMap = mode === "home"
+        ? {
+            Bathroom: "main-bath",
+            Kitchen: "main-kitchen",
+            "Living Room": "main-living",
+            Basement: "basement-main",
+            "Furnace / HVAC": "basement-furnace",
+            Garage: "outside-garage",
+            Vehicle: "outside-drive",
+            "Drive / Vehicle": "outside-drive",
+            Yard: "outside-yard",
+          }
+        : {
+            "Programming Office": "office",
+            Router: "router",
+            Mill: "mill",
+            Lathe: "lathe",
+            Saw: "saw",
+            Waterjet: "waterjet",
+            Inspection: "inspection",
+            Tooling: "tooling",
+            "Shop Floor": "office",
+          };
+      items.forEach(item => {
+        const area = areaMap[item.area] || areaMap[fuzzyArea(item.area, areaMap)] || (mode === "home" ? "main-door" : "office");
+        const existing = state.tasks.find(task => task.mode === mode && task.title === item.title);
+        if (existing) {
+          existing.area = area;
+          existing.note = item.note;
+          existing.status = existing.status === "Done" ? "Ready" : existing.status;
+        } else {
+          state.tasks.push({
+            id: crypto.randomUUID(),
+            mode,
+            area,
+            title: item.title,
+            priority: "P2 Important Soon",
+            status: "Ready",
+            note: item.note,
+          });
+        }
+      });
+    }
+
+    function fuzzyArea(value, areaMap) {
+      const needle = String(value || "").toLowerCase();
+      return Object.keys(areaMap).find(key => needle.includes(key.toLowerCase()) || key.toLowerCase().includes(needle));
+    }
 
     render();
   </script>

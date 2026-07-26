@@ -1,0 +1,50 @@
+# Google Sheet Live Sync
+
+The Render dashboard is a static website. It can read live Google Sheet data only if the data is exposed through one of these paths.
+
+## Option A: Publish Selected Tabs To Web
+
+Fastest path for v1.
+
+1. Open the `PERSONAL OPS DASHBOARD` Google Sheet.
+2. Go to `File > Share > Publish to web`.
+3. Publish the needed tabs:
+   - `WORK DARK`
+   - `LIFE LIGHT`
+   - `CURRENT STATE`
+   - `WAITING ON`
+   - `AI HANDOFFS`
+4. The dashboard reads CSV from Google Sheets using the tab `gid`.
+
+Tradeoff: published tabs are accessible to anyone who has or discovers the published URL. Do not publish private/sensitive rows.
+
+## Option B: Private API Layer
+
+Best long-term path.
+
+Use a small backend on Render with server-side Google credentials. The browser calls the backend, and the backend reads the private Google Sheet.
+
+Benefits:
+
+- Keeps the Sheet private.
+- Can add write-back with approval rules.
+- Can centralize sync logs and validation.
+
+Cost:
+
+- More setup.
+- Requires Google Cloud credentials or an Apps Script web app.
+
+## Current Dashboard Behavior
+
+The dashboard now includes a `Sync Sheet` button. It tries to read:
+
+- `LIFE LIGHT`
+- `WORK DARK`
+
+If the Sheet is not published or accessible, the dashboard keeps using local browser state and clearly reports that sync is unavailable.
+
+## Source Of Truth Rule
+
+The Google Sheet remains the live dashboard source of truth. The static dashboard is the phone-friendly visual cockpit.
+
