@@ -391,6 +391,19 @@
       line-height: 1.35;
     }
 
+    .task a {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .task a:hover {
+      text-decoration: underline;
+    }
+
     .pill {
       border: 1px solid var(--line);
       border-radius: 999px;
@@ -699,7 +712,7 @@
       tasks: [
         { id: crypto.randomUUID(), mode: "home", area: "main-bath", title: "Plan bathroom floor replacement", priority: "P2 Important Soon", status: "Inbox", note: "Capture measurements, photos, material choice, and budget." },
         { id: crypto.randomUUID(), mode: "home", area: "basement-furnace", title: "Permanent mount for AC drain pipe", priority: "P2 Important Soon", status: "Waiting", note: "Need photos, pipe diameter, support spacing, and mounting surface." },
-        { id: crypto.randomUUID(), mode: "home", area: "outside-drive", title: "Diagnose Jeep rear door/hatch", priority: "P2 Important Soon", status: "Inbox", note: "Confirm whether it is tailgate, hatch glass, or full rear door." },
+        { id: crypto.randomUUID(), mode: "home", area: "outside-drive", title: "Diagnose Jeep rear door/hatch", priority: "P2 Important Soon", status: "Inbox", note: "Confirm whether it is tailgate, hatch glass, or full rear door.", plan: "../tasks/JEEP_REAR_HATCH_ACTION_PLAN.md" },
         { id: crypto.randomUUID(), mode: "shop", area: "office", title: "Clock In and set 3-5 priorities", priority: "P2 Important Soon", status: "Ready", note: "Read Bridge Version 1.1 and update Work Dark dashboard." },
       ],
       sync: {
@@ -848,6 +861,7 @@
             <div>
               <h4>${escapeHtml(task.title)}</h4>
               <p>${escapeHtml(task.note || "")}</p>
+              ${task.plan ? `<a href="${escapeHtml(task.plan)}" target="_blank" rel="noreferrer">Open proposed action plan</a>` : ""}
             </div>
             <span class="pill">${escapeHtml(task.priority)}</span>
           </div>

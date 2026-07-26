@@ -30,6 +30,12 @@ Update the visual ops dashboard logic from this status update. Home tasks should
 Read the current Bridge version first. Update the dashboard's Home Immediate Top 3 and Shop Immediate Top 3. Each priority must include title, room/machine, next physical action, and blocker if any. Keep each list to exactly the top three unless I say otherwise.
 ```
 
+## Proposed Action Plan
+
+```text
+Create a proposed action plan for this task. Include known facts, assumptions, safety/risk notes, recommended path, parts/materials to quote, suppliers or local pros to contact, call script, email/message draft, estimated cost range if available, approval gates, and the next physical action. Do not contact anyone, schedule anything, or buy anything without my approval.
+```
+
 ## AI Handoff
 
 ```text

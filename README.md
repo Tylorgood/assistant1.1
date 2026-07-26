@@ -12,6 +12,7 @@ This repository hosts the Personal Ops dashboard system.
 - `dashboard/index.html` - AI communication dashboard.
 - `dashboard/visual-ops.html` - user-facing Home/Shop visual ops dashboard.
 - `dashboard/visual-ops.html` includes a `Sync Sheet` button for published Google Sheet tab reads.
+- `tasks/` contains approval-ready proposed action plans linked from dashboard tasks.
 
 For Render Static Site deployment:
 
@@ -31,6 +32,7 @@ After deployment, open:
 - This repo owns the deployable HTML dashboard and assistant instruction files.
 
 See `docs/GOOGLE_SHEET_LIVE_SYNC.md` for live sync options.
+See `docs/PROPOSED_ACTION_PLANS.md` for the task-to-solution workflow.
 
 ## Current Operating Rule
 
