@@ -57,7 +57,11 @@ Checked At | Assistant | Bridge Version | Mode | Result | Updates Since Last Rea
 
 Codex heartbeat checks write to the `BRIDGE CHECK INS` tab. Gemini and ChatGPT should use the same columns so the AI Communication Dashboard can show everyone in one shared check-in trail.
 
+`CURRENT STATE` may show the latest quick Bridge snapshot, and `AI HANDOFFS` may hold a detailed handoff log, but `BRIDGE CHECK INS` is the canonical dashboard-visible check-in history.
+
 If the Sheet is not published or accessible, the dashboard keeps using local browser state and clearly reports that sync is unavailable.
+
+If the Render dashboard says `Live sync could not read the Sheet from this browser`, the Sheet is still private from the browser's point of view. Codex may still be able to write through its authorized Google Drive connector, but the static browser page cannot read private Google data without either published tabs or a private API layer.
 
 ## Source Of Truth Rule
 

@@ -614,16 +614,29 @@
       document.getElementById("sourceStatus").textContent = "Syncing from the live Google Sheet...";
       try {
         const nextSheets = {};
-        await Promise.all(liveSheetTabs.map(async (tab) => {
+        const results = await Promise.all(liveSheetTabs.map(async (tab) => {
           const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&cacheBust=${Date.now()}`;
-          const response = await fetch(url);
-          if (!response.ok) throw new Error(`${tab}: ${response.status}`);
-          nextSheets[tab] = parseCsv(await response.text());
+          try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`${response.status}`);
+            nextSheets[tab] = parseCsv(await response.text());
+            return { tab, ok: true };
+          } catch (error) {
+            return { tab, ok: false, error: error.message };
+          }
         }));
-        state.sheets = { ...state.sheets, ...nextSheets };
-        state.workbookName = "Live Google Sheet";
-        state.syncStatus = `Synced ${new Date().toLocaleString()}`;
-        document.getElementById("sourceStatus").textContent = state.syncStatus;
+        const synced = results.filter(result => result.ok).map(result => result.tab);
+        const blocked = results.filter(result => !result.ok).map(result => result.tab);
+        if (synced.length) {
+          state.sheets = { ...state.sheets, ...nextSheets };
+          state.workbookName = "Live Google Sheet";
+          state.syncStatus = `Synced ${synced.length}/${liveSheetTabs.length} tabs ${new Date().toLocaleString()}`;
+          document.getElementById("sourceStatus").textContent = blocked.length
+            ? `${state.syncStatus}. Private/unpublished tabs: ${blocked.join(", ")}.`
+            : state.syncStatus;
+        } else {
+          throw new Error("No published tabs readable");
+        }
       } catch (error) {
         state.syncStatus = "Live sync needs published sheet access";
         document.getElementById("sourceStatus").textContent = "Live sync could not read the Sheet from this browser. Publish the needed tabs to web, use the file picker, or open the Google Sheet directly.";
