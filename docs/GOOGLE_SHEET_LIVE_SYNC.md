@@ -14,7 +14,8 @@ Fastest path for v1.
    - `CURRENT STATE`
    - `WAITING ON`
    - `AI HANDOFFS`
-4. The dashboard reads CSV from Google Sheets using the tab `gid`.
+   - `BRIDGE CHECK INS`
+4. The dashboard reads CSV from Google Sheets using the published tab names.
 
 Tradeoff: published tabs are accessible to anyone who has or discovers the published URL. Do not publish private/sensitive rows.
 
@@ -37,14 +38,27 @@ Cost:
 
 ## Current Dashboard Behavior
 
-The dashboard now includes a `Sync Sheet` button. It tries to read:
+The dashboard now includes a `Sync Sheet` button and a five-minute auto-refresh. It tries to read:
 
 - `LIFE LIGHT`
 - `WORK DARK`
+- `CURRENT STATE`
+- `WAITING ON`
+- `AI HANDOFFS`
+- `BRIDGE CHECK INS`
+
+## Bridge Check-In Row Format
+
+Each assistant should append one row after it reads the live Bridge Doc:
+
+```text
+Checked At | Assistant | Bridge Version | Mode | Result | Updates Since Last Read | Needs Approval | Next Action
+```
+
+Codex heartbeat checks write to the `BRIDGE CHECK INS` tab. Gemini and ChatGPT should use the same columns so the AI Communication Dashboard can show everyone in one shared check-in trail.
 
 If the Sheet is not published or accessible, the dashboard keeps using local browser state and clearly reports that sync is unavailable.
 
 ## Source Of Truth Rule
 
 The Google Sheet remains the live dashboard source of truth. The static dashboard is the phone-friendly visual cockpit.
-

@@ -97,6 +97,13 @@
       color: #082f49;
     }
 
+    .sync-button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
     main {
       max-width: 1280px;
       margin: 0 auto;
@@ -105,7 +112,7 @@
 
     .toolbar {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) auto auto;
+      grid-template-columns: minmax(280px, 1fr) auto auto auto;
       gap: 12px;
       align-items: center;
       margin-bottom: 18px;
@@ -286,6 +293,7 @@
         <span id="sourceStatus">Load the latest Excel export, or open the live Google Sheet below.</span>
       </div>
       <input id="fileInput" type="file" accept=".xlsx,.xls,.csv">
+      <button id="syncBtn" class="sync-button" type="button">Sync Sheet</button>
       <div>
         <a href="https://docs.google.com/spreadsheets/d/1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ/edit" target="_blank" rel="noreferrer">Open Google Sheet</a>
         <br>
@@ -303,7 +311,7 @@
       <div class="metric"><label>Current Mode</label><div id="modeMetric">Life Light</div></div>
       <div class="metric"><label>Bridge Version</label><div id="versionMetric">1.1</div></div>
       <div class="metric"><label>Loaded Workbook</label><div id="workbookMetric">Not loaded</div></div>
-      <div class="metric"><label>Next Habit</label><div id="habitMetric">Clock In / Capture / Clock Out</div></div>
+      <div class="metric"><label>Last Bridge Check</label><div id="bridgeCheckMetric">Not synced</div></div>
     </div>
 
     <div class="grid">
@@ -348,6 +356,16 @@
       </section>
 
       <section class="section full">
+        <h2>Bridge Check-Ins</h2>
+        <div class="section-body">
+          <table>
+            <thead id="checkinHead"></thead>
+            <tbody id="checkinBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section full">
         <h2>Copy/Paste Command</h2>
         <div class="section-body">
           <div id="promptBox" class="prompt"></div>
@@ -359,10 +377,20 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     const bridgeVersion = "1.1";
+    const spreadsheetId = "1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ";
+    const liveSheetTabs = [
+      "WORK DARK",
+      "LIFE LIGHT",
+      "CURRENT STATE",
+      "WAITING ON",
+      "AI HANDOFFS",
+      "BRIDGE CHECK INS",
+    ];
     const state = {
       mode: "life",
       workbookName: "",
       sheets: {},
+      syncStatus: "Local state",
     };
 
     const fallback = {
@@ -407,6 +435,11 @@
         ["AI HANDOFFS"], [], [], [],
         ["Date", "From", "To", "Context Version", "Task / Topic", "Known Facts", "Assumptions", "Recommended Next Action"],
         ["2026-07-26", "Codex", "Gemini / ChatGPT", "1.1", "Dashboard created", "Dashboard supports Work Dark and Life Light modes.", "Assistants will use bridge current-version rule.", "Use dashboard during next Clock In."],
+      ],
+      "BRIDGE CHECK INS": [
+        ["BRIDGE CHECK INS"], [], [], [],
+        ["Checked At", "Assistant", "Bridge Version", "Mode", "Result", "Updates Since Last Read", "Needs Approval", "Next Action"],
+        ["2026-07-26 12:08 EDT", "Codex", "1.1", "System", "Bridge checked successfully; live Google Doc access confirmed.", "No new actionable bridge updates detected.", "None", "Continue hourly monitoring and record each check-in."],
       ],
     };
 
@@ -495,6 +528,11 @@
       const handoffs = rowsStarting("AI HANDOFFS", "Date");
       tableFromRows(handoffHead, handoffBody, handoffs.headers, handoffs.rows, 5);
 
+      const checkins = rowsStarting("BRIDGE CHECK INS", "Checked At");
+      const newestCheckin = checkins.rows[checkins.rows.length - 1];
+      document.getElementById("bridgeCheckMetric").textContent = newestCheckin ? `${newestCheckin[1] || "AI"} @ ${newestCheckin[0] || "unknown"}` : state.syncStatus;
+      tableFromRows(checkinHead, checkinBody, checkins.headers, checkins.rows.slice().reverse(), 8);
+
       document.getElementById("promptBox").textContent =
         state.mode === "work"
           ? "Clock In. Read the current Bridge version first. Use PERSONAL OPS DASHBOARD > WORK DARK as the operational view. Give me today's top 3-5 work priorities, blockers, shop support, follow-ups, and knowledge to capture. Do not put flexible work on the calendar."
@@ -530,7 +568,77 @@
       render();
     });
 
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let value = "";
+      let quoted = false;
+      for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        const next = text[i + 1];
+        if (quoted) {
+          if (char === '"' && next === '"') {
+            value += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = false;
+          } else {
+            value += char;
+          }
+        } else if (char === '"') {
+          quoted = true;
+        } else if (char === ",") {
+          row.push(value);
+          value = "";
+        } else if (char === "\n") {
+          row.push(value);
+          rows.push(row);
+          row = [];
+          value = "";
+        } else if (char !== "\r") {
+          value += char;
+        }
+      }
+      if (value || row.length) {
+        row.push(value);
+        rows.push(row);
+      }
+      return rows.filter(csvRow => csvRow.some(cell => String(cell || "").trim() !== ""));
+    }
+
+    async function syncPublishedSheet() {
+      const syncBtn = document.getElementById("syncBtn");
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Syncing...";
+      state.syncStatus = "Syncing";
+      document.getElementById("sourceStatus").textContent = "Syncing from the live Google Sheet...";
+      try {
+        const nextSheets = {};
+        await Promise.all(liveSheetTabs.map(async (tab) => {
+          const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&cacheBust=${Date.now()}`;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`${tab}: ${response.status}`);
+          nextSheets[tab] = parseCsv(await response.text());
+        }));
+        state.sheets = { ...state.sheets, ...nextSheets };
+        state.workbookName = "Live Google Sheet";
+        state.syncStatus = `Synced ${new Date().toLocaleString()}`;
+        document.getElementById("sourceStatus").textContent = state.syncStatus;
+      } catch (error) {
+        state.syncStatus = "Live sync needs published sheet access";
+        document.getElementById("sourceStatus").textContent = "Live sync could not read the Sheet from this browser. Publish the needed tabs to web, use the file picker, or open the Google Sheet directly.";
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = "Sync Sheet";
+        render();
+      }
+    }
+
+    document.getElementById("syncBtn").addEventListener("click", syncPublishedSheet);
+    window.setInterval(syncPublishedSheet, 5 * 60 * 1000);
+
     render();
+    syncPublishedSheet();
   </script>
 </body>
 </html>
