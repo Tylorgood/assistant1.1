@@ -23,7 +23,7 @@ Tradeoff: published tabs are accessible to anyone who has or discovers the publi
 
 Best long-term path.
 
-Use a small backend on Render with server-side Google credentials. The browser calls the backend, and the backend reads the private Google Sheet.
+Use the included Node backend on Render with server-side Google credentials. The browser calls `/api/sheets`, and the backend reads the private Google Sheet.
 
 Benefits:
 
@@ -34,7 +34,9 @@ Benefits:
 Cost:
 
 - More setup.
-- Requires Google Cloud credentials or an Apps Script web app.
+- Requires a Google Cloud service account JSON secret in Render.
+
+See `docs/PRIVATE_RENDER_SYNC.md`.
 
 ## Current Dashboard Behavior
 

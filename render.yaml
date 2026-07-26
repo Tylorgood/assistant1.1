@@ -1,13 +1,13 @@
 services:
   - type: web
     name: personal-ops-dashboard
-    runtime: static
+    runtime: node
     repo: https://github.com/Tylorgood/assistant1.1
     branch: main
-    buildCommand: echo static
-    staticPublishPath: dashboard
-    routes:
-      - type: rewrite
-        source: /
-        destination: /visual-ops.html
-
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: GOOGLE_SHEET_ID
+        value: 1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false

@@ -613,6 +613,22 @@
       state.syncStatus = "Syncing";
       document.getElementById("sourceStatus").textContent = "Syncing from the live Google Sheet...";
       try {
+        try {
+          const apiResponse = await fetch(`/api/sheets?tabs=${encodeURIComponent(liveSheetTabs.join(","))}`);
+          if (apiResponse.ok) {
+            const payload = await apiResponse.json();
+            if (payload.ok && payload.sheets) {
+              state.sheets = { ...state.sheets, ...payload.sheets };
+              state.workbookName = "Private live Google Sheet";
+              state.syncStatus = `Private sync ${new Date(payload.fetchedAt || Date.now()).toLocaleString()}`;
+              document.getElementById("sourceStatus").textContent = state.syncStatus;
+              return;
+            }
+          }
+        } catch {
+          // Same-origin API is available on Render, not when opened as a local file.
+        }
+
         const nextSheets = {};
         const results = await Promise.all(liveSheetTabs.map(async (tab) => {
           const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&cacheBust=${Date.now()}`;

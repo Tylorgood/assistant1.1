@@ -16,8 +16,10 @@ This repository hosts the Personal Ops dashboard system.
 
 For Render Static Site deployment:
 
-- Build command: leave blank or use `echo static`
-- Publish directory: `dashboard`
+- Runtime: Node
+- Build command: `npm install`
+- Start command: `npm start`
+- Required secret env var: `GOOGLE_SERVICE_ACCOUNT_JSON`
 
 After deployment, open:
 
@@ -32,6 +34,7 @@ After deployment, open:
 - This repo owns the deployable HTML dashboard and assistant instruction files.
 
 See `docs/GOOGLE_SHEET_LIVE_SYNC.md` for live sync options.
+See `docs/PRIVATE_RENDER_SYNC.md` for private Render-to-Google-Sheets sync.
 See `docs/PROPOSED_ACTION_PLANS.md` for the task-to-solution workflow.
 
 ## Current Operating Rule
