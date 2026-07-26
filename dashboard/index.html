@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Ops Dashboard</title>
+  <style>
+    :root {
+      --bg: #fffdf7;
+      --panel: #ffffff;
+      --panel-2: #f2f7f3;
+      --text: #1f2937;
+      --muted: #64748b;
+      --line: #d8dee8;
+      --accent: #10b981;
+      --accent-2: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+    }
+
+    body.work {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f9fafb;
+      --muted: #cbd5e1;
+      --line: #334155;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --shadow: 0 14px 42px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      letter-spacing: 0;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .mode-toggle {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--panel);
+    }
+
+    button {
+      border: 0;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #06231b;
+    }
+
+    body.work button.active {
+      color: #082f49;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) auto auto;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .source-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .source-box strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .source-box span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input[type="file"] {
+      max-width: 100%;
+      color: var(--text);
+    }
+
+    a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    a:hover { text-decoration: underline; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 15px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-body {
+      padding: 14px;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel-2);
+      min-height: 76px;
+    }
+
+    .metric label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric div {
+      font-size: 17px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      background: var(--panel-2);
+    }
+
+    td.empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .prompt {
+      white-space: pre-wrap;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .notice {
+      border-left: 4px solid var(--accent-2);
+      background: var(--panel-2);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    @media (max-width: 860px) {
+      .topbar,
+      .toolbar,
+      .grid,
+      .metric-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="life">
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Personal Ops Dashboard</h1>
+        <div class="subtitle">Life Light / Work Dark cockpit connected to the Personal Intelligence Communication Bridge.</div>
+      </div>
+      <div class="mode-toggle" aria-label="Mode toggle">
+        <button id="lifeBtn" class="active" type="button">Life Light</button>
+        <button id="workBtn" type="button">Work Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="source-box">
+        <strong>Source of Truth</strong>
+        <span id="sourceStatus">Load the latest Excel export, or open the live Google Sheet below.</span>
+      </div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv">
+      <div>
+        <a href="https://docs.google.com/spreadsheets/d/1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ/edit" target="_blank" rel="noreferrer">Open Google Sheet</a>
+        <br>
+        <a href="https://docs.google.com/document/d/1B-sUw4dEeQMGfEjL4k6zZZDCeFBjGarkffOCO-qe5fE/edit" target="_blank" rel="noreferrer">Open Bridge Doc</a>
+      </div>
+    </div>
+
+    <div class="notice">
+      Browser safety rule: this HTML file can read a workbook you choose with the file picker, but it cannot silently edit local Excel or Google Sheets. The canonical source remains the live Google Sheet or the exported workbook in `source-of-truth/excel`.
+    </div>
+
+    <div class="metric-row">
+      <div class="metric"><label>Current Mode</label><div id="modeMetric">Life Light</div></div>
+      <div class="metric"><label>Bridge Version</label><div id="versionMetric">1.1</div></div>
+      <div class="metric"><label>Loaded Workbook</label><div id="workbookMetric">Not loaded</div></div>
+      <div class="metric"><label>Next Habit</label><div id="habitMetric">Clock In / Capture / Clock Out</div></div>
+    </div>
+
+    <div class="grid">
+      <section class="section">
+        <h2 id="primaryTitle">Life Priorities</h2>
+        <div class="section-body">
+          <table>
+            <thead id="primaryHead"></thead>
+            <tbody id="primaryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Current State</h2>
+        <div class="section-body">
+          <table>
+            <thead id="stateHead"></thead>
+            <tbody id="stateBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Waiting On</h2>
+        <div class="section-body">
+          <table>
+            <thead id="waitingHead"></thead>
+            <tbody id="waitingBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>AI Handoffs</h2>
+        <div class="section-body">
+          <table>
+            <thead id="handoffHead"></thead>
+            <tbody id="handoffBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section full">
+        <h2>Copy/Paste Command</h2>
+        <div class="section-body">
+          <div id="promptBox" class="prompt"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const bridgeVersion = "1.1";
+    const state = {
+      mode: "life",
+      workbookName: "",
+      sheets: {},
+    };
+
+    const fallback = {
+      "LIFE LIGHT": [
+        ["LIFE LIGHT MODE"],
+        ["Personal life, HomeOS, errands, household maintenance, vehicle work, family follow-ups, and low-friction capture."],
+        ["Last Updated", "2026-07-26", "Bridge Version", "1.1", "Mode", "LIFE / LIGHT"],
+        [],
+        ["Mode Status", "Life / Personal", null, "THREE MOST IMPORTANT NEXT ACTIONS"],
+        ["Today's Focus", "Reduce mental load", null, "#", "Action", "Status", "Context", "Next Step"],
+        ["Energy / Load", "Normal", null, 1, "", "Inbox", "", ""],
+        ["HomeOS Safety", "Review flagged items", null, 2, "", "Inbox", "", ""],
+        [null, null, null, 3, "", "Inbox", "", ""],
+      ],
+      "WORK DARK": [
+        ["WORK DARK MODE"],
+        ["CNC/CAM programming, shop support, blockers, follow-ups, and engineering knowledge capture."],
+        ["Last Updated", "2026-07-26", "Bridge Version", "1.1", "Mode", "WORK / DARK"],
+        [],
+        ["Mode Status", "Work", null, "TOP PRIORITIES - MAX 5"],
+        ["Today's Focus", "Programming office priorities", null, "#", "Priority", "Status", "Owner", "Next Action"],
+        ["Energy / Load", "Normal", null, 1, "", "Inbox", "", ""],
+        ["Hard Stops", "Check Calendar", null, 2, "", "Inbox", "", ""],
+      ],
+      "CURRENT STATE": [
+        ["CURRENT STATE"],
+        [],
+        ["Last Updated", "2026-07-26", "Bridge Version", "1.1"],
+        [],
+        ["Area", "Current Focus", "Top Priority", "Blocker", "Next Action", "Owner Tool", "Last Updated", "Notes"],
+        ["Work", "", "", "", "", "Gemini / Codex", "2026-07-26", ""],
+        ["Personal", "", "", "", "", "Gemini / ChatGPT", "2026-07-26", ""],
+        ["HomeOS", "Household management module", "", "", "", "Gemini / Codex", "2026-07-26", ""],
+      ],
+      "WAITING ON": [
+        ["WAITING ON"], [], [], [],
+        ["Mode", "Item", "Waiting On", "Owner / Source", "Next Check", "Status", "Approval Needed", "Notes"],
+        ["Work", "", "", "", "", "Waiting", "", ""],
+        ["Life", "", "", "", "", "Waiting", "", ""],
+      ],
+      "AI HANDOFFS": [
+        ["AI HANDOFFS"], [], [], [],
+        ["Date", "From", "To", "Context Version", "Task / Topic", "Known Facts", "Assumptions", "Recommended Next Action"],
+        ["2026-07-26", "Codex", "Gemini / ChatGPT", "1.1", "Dashboard created", "Dashboard supports Work Dark and Life Light modes.", "Assistants will use bridge current-version rule.", "Use dashboard during next Clock In."],
+      ],
+    };
+
+    function getSheet(name) {
+      return state.sheets[name] || fallback[name] || [];
+    }
+
+    function tableFromRows(headEl, bodyEl, headers, rows, maxRows = 8) {
+      headEl.innerHTML = "";
+      bodyEl.innerHTML = "";
+      const tr = document.createElement("tr");
+      headers.forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h || "";
+        tr.appendChild(th);
+      });
+      headEl.appendChild(tr);
+
+      const visible = rows.slice(0, maxRows);
+      if (!visible.length) {
+        const trEmpty = document.createElement("tr");
+        const td = document.createElement("td");
+        td.className = "empty";
+        td.colSpan = headers.length;
+        td.textContent = "No active rows yet.";
+        trEmpty.appendChild(td);
+        bodyEl.appendChild(trEmpty);
+        return;
+      }
+
+      visible.forEach(row => {
+        const trBody = document.createElement("tr");
+        headers.forEach((_, i) => {
+          const td = document.createElement("td");
+          const value = row[i] == null ? "" : String(row[i]);
+          if (i === 2 || String(value).includes("Inbox") || String(value).includes("Waiting")) {
+            td.innerHTML = value ? `<span class="pill">${escapeHtml(value)}</span>` : "";
+          } else {
+            td.textContent = value;
+          }
+          trBody.appendChild(td);
+        });
+        bodyEl.appendChild(trBody);
+      });
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      })[ch]);
+    }
+
+    function rowsStarting(sheetName, headerText) {
+      const rows = getSheet(sheetName);
+      const index = rows.findIndex(row => row.some(cell => String(cell || "").trim() === headerText));
+      if (index < 0) return { headers: [], rows: [] };
+      const headers = rows[index].filter((_, i) => i < 8);
+      const body = rows.slice(index + 1).filter(row => row.some(cell => cell != null && String(cell).trim() !== ""));
+      return { headers, rows: body };
+    }
+
+    function render() {
+      document.body.className = state.mode === "work" ? "work" : "life";
+      document.getElementById("lifeBtn").classList.toggle("active", state.mode === "life");
+      document.getElementById("workBtn").classList.toggle("active", state.mode === "work");
+      document.getElementById("modeMetric").textContent = state.mode === "work" ? "Work Dark" : "Life Light";
+      document.getElementById("versionMetric").textContent = bridgeVersion;
+      document.getElementById("workbookMetric").textContent = state.workbookName || "Not loaded";
+
+      const primarySheet = state.mode === "work" ? "WORK DARK" : "LIFE LIGHT";
+      const primaryHeader = state.mode === "work" ? "TOP PRIORITIES - MAX 5" : "THREE MOST IMPORTANT NEXT ACTIONS";
+      document.getElementById("primaryTitle").textContent = state.mode === "work" ? "Work Priorities" : "Life Priorities";
+      const primary = rowsStarting(primarySheet, "#");
+      tableFromRows(primaryHead, primaryBody, primary.headers.length ? primary.headers : ["#", "Action", "Status", "Context", "Next Step"], primary.rows);
+
+      const current = rowsStarting("CURRENT STATE", "Area");
+      tableFromRows(stateHead, stateBody, current.headers, current.rows, 6);
+
+      const waiting = rowsStarting("WAITING ON", "Mode");
+      tableFromRows(waitingHead, waitingBody, waiting.headers, waiting.rows, 6);
+
+      const handoffs = rowsStarting("AI HANDOFFS", "Date");
+      tableFromRows(handoffHead, handoffBody, handoffs.headers, handoffs.rows, 5);
+
+      document.getElementById("promptBox").textContent =
+        state.mode === "work"
+          ? "Clock In. Read the current Bridge version first. Use PERSONAL OPS DASHBOARD > WORK DARK as the operational view. Give me today's top 3-5 work priorities, blockers, shop support, follow-ups, and knowledge to capture. Do not put flexible work on the calendar."
+          : "Life Mode intake. Read the current Bridge version first. Use PERSONAL OPS DASHBOARD > LIFE LIGHT as the operational view. Sort my brain dump into three next actions, anything to schedule, anything to buy, anyone to contact, HomeOS items, blockers, and anything that can safely wait.";
+    }
+
+    document.getElementById("lifeBtn").addEventListener("click", () => {
+      state.mode = "life";
+      render();
+    });
+
+    document.getElementById("workBtn").addEventListener("click", () => {
+      state.mode = "work";
+      render();
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!window.XLSX) {
+        document.getElementById("sourceStatus").textContent = "Could not load the spreadsheet reader library. Check internet access or use the Google Sheet link.";
+        return;
+      }
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      state.sheets = {};
+      workbook.SheetNames.forEach(name => {
+        const sheet = workbook.Sheets[name];
+        state.sheets[name] = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+      });
+      state.workbookName = file.name;
+      document.getElementById("sourceStatus").textContent = `Loaded ${file.name}. This is a read view; write approved updates back to the Google Sheet or source workbook.`;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
+

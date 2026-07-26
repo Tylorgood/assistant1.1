@@ -1,0 +1,35 @@
+# Personal Ops Platform
+
+This repository hosts the Personal Ops dashboard system.
+
+## Live Artifacts
+
+- Bridge Doc: https://docs.google.com/document/d/1B-sUw4dEeQMGfEjL4k6zZZDCeFBjGarkffOCO-qe5fE/edit
+- Google Sheet Dashboard: https://docs.google.com/spreadsheets/d/1t8ul3MeqNSi-0TEdfmSZR9tqBAexryUiKmaCZR211GQ/edit
+
+## Dashboards
+
+- `dashboard/index.html` - AI communication dashboard.
+- `dashboard/visual-ops.html` - user-facing Home/Shop visual ops dashboard.
+
+For Render Static Site deployment:
+
+- Build command: leave blank or use `echo static`
+- Publish directory: `dashboard`
+
+After deployment, open:
+
+```text
+/visual-ops.html
+```
+
+## Source Of Truth
+
+- Google Doc owns operating rules and bridge version.
+- Google Sheet owns live dashboard state.
+- This repo owns the deployable HTML dashboard and assistant instruction files.
+
+## Current Operating Rule
+
+Before bridge-related work, every assistant must read the live Bridge Doc and use the highest visible version number as the active operating standard. If live access is unavailable, the assistant must say so clearly and request connection or a current excerpt.
+

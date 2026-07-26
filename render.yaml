@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: personal-ops-dashboard
+    runtime: static
+    repo: https://github.com/Tylorgood/assistant1.1
+    branch: main
+    buildCommand: echo static
+    staticPublishPath: dashboard
+    routes:
+      - type: rewrite
+        source: /
+        destination: /visual-ops.html
+
