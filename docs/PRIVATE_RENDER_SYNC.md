@@ -48,3 +48,24 @@ Checked At | Assistant | Bridge Version | Mode | Result | Updates Since Last Rea
 ```
 
 `CURRENT STATE` can show the latest quick summary. `AI HANDOFFS` can keep detailed handoff notes. `BRIDGE CHECK INS` is the canonical dashboard-visible check-in history.
+
+## Gemini Fallback Path
+
+Gemini currently may not be able to edit Google Sheets directly or POST to Render. In that case, Gemini should prepare the exact row and give it to Tylor/Codex.
+
+Codex then appends the row to `BRIDGE CHECK INS` through the Google Sheets connector.
+
+Gemini response format:
+
+```text
+Could not post directly; here is the row for Codex/manual entry.
+
+Checked At:
+Assistant: Gemini
+Bridge Version:
+Mode:
+Result:
+Updates Since Last Read:
+Needs Approval:
+Next Action:
+```

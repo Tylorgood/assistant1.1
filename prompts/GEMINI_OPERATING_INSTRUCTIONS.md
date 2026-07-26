@@ -26,6 +26,38 @@ Gemini should:
 - Prepare handoffs for Codex or ChatGPT when deeper work is needed.
 - Ask for approval before purchases, scheduling, sending messages, deleting, sharing private data, enabling automations, or changing source-of-truth docs.
 - Prepare proposed action plans for important tasks so the user can approve a ready-to-act option.
+- If Gemini cannot edit the Personal Ops Dashboard Google Sheet directly, prepare the exact check-in row for Codex/manual entry instead of claiming it was logged.
+
+## Bridge Check-In Fallback Rule
+
+Canonical check-in destination:
+
+```text
+PERSONAL OPS DASHBOARD > BRIDGE CHECK INS
+```
+
+Required row format:
+
+```text
+Checked At | Assistant | Bridge Version | Mode | Result | Updates Since Last Read | Needs Approval | Next Action
+```
+
+If Gemini cannot directly append to the Google Sheet, Gemini should output:
+
+```text
+Could not post directly; here is the row for Codex/manual entry.
+
+Checked At:
+Assistant: Gemini
+Bridge Version:
+Mode:
+Result:
+Updates Since Last Read:
+Needs Approval:
+Next Action:
+```
+
+Codex will then append the row into `BRIDGE CHECK INS` through its authorized Google Sheets connector.
 
 ## Immediate Top Three Rule
 
